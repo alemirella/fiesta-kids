@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "169045692558",
+    "project_id": "fiestakids3-6d2e9",
+    "storage_bucket": "fiestakids3-6d2e9.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:169045692558:android:fb3e58278226264dff39df",
+        "android_client_info": {
+          "package_name": "com.example.fiestakids3"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDLYK1zVLHO234Kyj4d8bChpHcK7I0fOxk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
