@@ -12,12 +12,6 @@ class CalendarScreen extends StatefulWidget {
 
 class _CalendarScreenState extends State<CalendarScreen> {
   DateTime _selectedDate = DateTime.now();
-  final List<String> _timeSlots = [
-    '09:00 - 12:00',
-    '12:00 - 15:00',
-    '15:00 - 18:00',
-    '18:00 - 21:00',
-  ];
 
   Future<void> _selectDate(BuildContext context) async {
     final DateTime? picked = await showDatePicker(
@@ -74,60 +68,111 @@ class _CalendarScreenState extends State<CalendarScreen> {
           ),
           const SizedBox(height: 16),
           Expanded(
-            child: ListView.builder(
-              itemCount: _timeSlots.length,
-              itemBuilder: (context, index) {
-                final slot = _timeSlots[index];
-                return FutureBuilder<bool>(
-                  future: _isSlotAvailable(slot),
-                  builder: (context, snapshot) {
-                    final isAvailable = snapshot.data ?? false;
-                    final isLoading = snapshot.connectionState == ConnectionState.waiting;
+            child: StreamBuilder<QuerySnapshot>(
+              stream: FirebaseFirestore.instance
+                  .collection('timeSlots')
+                  .where('isActive', isEqualTo: true)
+                  .snapshots(),
+              builder: (context, timeSlotSnapshot) {
+                if (timeSlotSnapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(child: CircularProgressIndicator());
+                }
 
-                    return Card(
-                      margin: const EdgeInsets.only(bottom: 12),
-                      color: isAvailable ? Colors.green.shade50 : Colors.red.shade50,
-                      child: ListTile(
-                        leading: Icon(
-                          isAvailable ? Icons.check_circle : Icons.cancel,
-                          color: isAvailable ? Colors.green : Colors.red,
-                        ),
-                        title: Text(
-                          slot,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 16,
-                          ),
-                        ),
-                        subtitle: Text(
-                          isAvailable ? 'Disponible' : 'No disponible',
+                if (!timeSlotSnapshot.hasData || 
+                    timeSlotSnapshot.data!.docs.isEmpty) {
+                  return Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.schedule, size: 64, color: Colors.grey.shade400),
+                        const SizedBox(height: 16),
+                        Text(
+                          'No hay franjas horarias disponibles',
                           style: TextStyle(
-                            color: isAvailable ? Colors.green.shade700 : Colors.red.shade700,
+                            fontSize: 18,
+                            color: Colors.grey.shade600,
                           ),
                         ),
-                        trailing: isAvailable
-                            ? ElevatedButton(
-                                onPressed: isLoading
-                                    ? null
-                                    : () {
-                                        Navigator.push(
-                                          context,
-                                          MaterialPageRoute(
-                                            builder: (_) => BookingDetailScreen(
-                                              date: _selectedDate,
-                                              timeSlot: slot,
-                                            ),
-                                          ),
-                                        );
-                                      },
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: Colors.purple.shade400,
-                                  foregroundColor: Colors.white,
-                                ),
-                                child: const Text('Reservar'),
-                              )
-                            : null,
-                      ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Contacta con el administrador',
+                          style: TextStyle(
+                            color: Colors.grey.shade500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }
+
+                final timeSlots = timeSlotSnapshot.data!.docs;
+                
+                // Ordenar manualmente por startTime
+                timeSlots.sort((a, b) {
+                  final startA = a['startTime'] as String;
+                  final startB = b['startTime'] as String;
+                  return startA.compareTo(startB);
+                });
+
+                return ListView.builder(
+                  itemCount: timeSlots.length,
+                  itemBuilder: (context, index) {
+                    final slotDoc = timeSlots[index];
+                    final slot = slotDoc['timeSlot'] as String;
+
+                    return FutureBuilder<bool>(
+                      future: _isSlotAvailable(slot),
+                      builder: (context, snapshot) {
+                        final isAvailable = snapshot.data ?? false;
+                        final isLoading = snapshot.connectionState == ConnectionState.waiting;
+
+                        return Card(
+                          margin: const EdgeInsets.only(bottom: 12),
+                          color: isAvailable ? Colors.green.shade50 : Colors.red.shade50,
+                          child: ListTile(
+                            leading: Icon(
+                              isAvailable ? Icons.check_circle : Icons.cancel,
+                              color: isAvailable ? Colors.green : Colors.red,
+                              size: 32,
+                            ),
+                            title: Text(
+                              slot,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 16,
+                              ),
+                            ),
+                            subtitle: Text(
+                              isAvailable ? 'Disponible' : 'No disponible',
+                              style: TextStyle(
+                                color: isAvailable ? Colors.green.shade700 : Colors.red.shade700,
+                              ),
+                            ),
+                            trailing: isAvailable
+                                ? ElevatedButton(
+                                    onPressed: isLoading
+                                        ? null
+                                        : () {
+                                            Navigator.push(
+                                              context,
+                                              MaterialPageRoute(
+                                                builder: (_) => BookingDetailScreen(
+                                                  date: _selectedDate,
+                                                  timeSlot: slot,
+                                                ),
+                                              ),
+                                            );
+                                          },
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: Colors.purple.shade400,
+                                      foregroundColor: Colors.white,
+                                    ),
+                                    child: const Text('Reservar'),
+                                  )
+                                : null,
+                          ),
+                        );
+                      },
                     );
                   },
                 );
